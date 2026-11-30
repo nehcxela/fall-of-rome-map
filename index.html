@@ -1300,6 +1300,45 @@ Promise.resolve(window.__MD).then(d => {
       const sd = 11 + ri * 31 + ci * 7; if (im) placeIt(im, rs, x, z, sd); else resModel(rs, x, z, sd, {});
       GL.push({ x, y: galY + 0.3 * U, z, name: label, fac: '', pop: 0 }); void gy; }));
     galY = null; FORCE = null; M = RM;
+    // ---- units: an owner-coloured disc hovering over a squad (10 men / 5 horsemen / 2 siege / 1 ship or general)
+    const UCOL = {}; for (const o in OWNERS) { const hx = OWNERS[o][1]; UCOL[o] = [1, 3, 5].map(i => parseInt(hx.slice(i, i + 2), 16) / 255); }
+    const SKIN = [0.86, 0.68, 0.52], DARK = [0.24, 0.2, 0.17], STEEL = [0.7, 0.72, 0.76];
+    const man = (x, z, s, tc, gyf, o) => { o = o || {}; const y = gyf(x, z), k = U * s, hh = o.tall || 1;
+      for (const sg of [-1, 1]) limb([x, y, z + sg * 0.016 * k], [x, y + 0.085 * k * hh, z + sg * 0.016 * k], 0.014 * k, DARK, { la: 2 });
+      blob([x, y + 0.125 * k * hh, z], [0.03 * k, 0.05 * k * hh, 0.034 * k], tc, { la: 3, lo: 6 }); blob([x, y + 0.19 * k * hh, z], [0.022 * k, 0.024 * k, 0.022 * k], SKIN, { la: 3, lo: 6 });
+      if (o.plume) blob([x, y + 0.225 * k * hh, z], [0.014 * k, 0.03 * k, 0.014 * k], o.plume, { la: 3, lo: 5 });
+      if (o.spear !== false) limb([x + 0.03 * k, y, z + 0.04 * k], [x + 0.03 * k, y + 0.3 * k, z + 0.04 * k], 0.006 * k, WOODC, { la: 2 });
+      if (o.spear !== false) blob([x - 0.012 * k, y + 0.13 * k, z - 0.04 * k], [0.008 * k, 0.04 * k, 0.034 * k], mul3(tc, 0.7), { la: 3, lo: 6 }); };
+    const rider = (x, z, yaw, s, tc, gyf, sd, o) => { o = o || {}; const y = gyf(x, z), k = U * s, d = [Math.cos(yaw), 0, Math.sin(yaw)], hc = o.horse || [[0.45, 0.3, 0.18], [0.3, 0.22, 0.15], [0.62, 0.55, 0.45], [0.2, 0.17, 0.15]][Math.floor(rnd(sd, 5, 5) * 4) % 4], c = [x, y + 0.085 * k, z];
+      blob(c, [0.075 * k, 0.034 * k, 0.026 * k], hc, { dir: d, la: 4, lo: 8 }); const nb = add3(c, [d[0] * 0.06 * k, 0.025 * k, d[2] * 0.06 * k]), hd = add3(c, [d[0] * 0.095 * k, 0.065 * k, d[2] * 0.095 * k]);
+      limb(nb, hd, 0.014 * k, hc, { la: 2 }); blob(add3(hd, [d[0] * 0.016 * k, -0.008 * k, d[2] * 0.016 * k]), [0.026 * k, 0.014 * k, 0.014 * k], hc, { dir: d, la: 3, lo: 6 });
+      for (const [a, b] of [[0.05, 1], [0.05, -1], [-0.05, 1], [-0.05, -1]]) { const lx = x + d[0] * a * k - d[2] * b * 0.016 * k, lz = z + d[2] * a * k + d[0] * b * 0.016 * k; limb([lx, y, lz], [lx, y + 0.07 * k, lz], 0.009 * k, mul3(hc, 0.8), { la: 2 }); }
+      blob(add3(c, [0, 0.075 * k * (o.tall || 1), 0]), [0.026 * k, 0.045 * k * (o.tall || 1), 0.028 * k], tc, { la: 3, lo: 6 }); const hp = add3(c, [0, 0.13 * k * (o.tall || 1), 0]);
+      blob(hp, [0.02 * k, 0.022 * k, 0.02 * k], SKIN, { la: 3, lo: 6 }); blob(add3(hp, [0, 0.008 * k, 0]), [0.024 * k, 0.014 * k, 0.024 * k], o.plume || STEEL, { la: 3, lo: 6 });
+      if (o.plume) blob(add3(hp, [-d[0] * 0.02 * k, 0.026 * k, -d[2] * 0.02 * k]), [0.012 * k, 0.03 * k, 0.012 * k], o.plume, { la: 3, lo: 5 });
+      limb([x, y + 0.1 * k, z], [x + d[0] * 0.01 * k, y + 0.3 * k, z + d[2] * 0.01 * k], 0.005 * k, WOODC, { la: 2 }); };
+    const siege = (x, z, yaw, s, gyf, ram) => { const y = gyf(x, z), k = U * s, co = Math.cos(yaw), si = Math.sin(yaw), L = (a, b) => [x + co * a * k - si * b * k, 0, z + si * a * k + co * b * k];
+      if (ram) { box(x, y, z, 0.2 * k, 0.012 * k, 0.1 * k, yaw, [0.36, 0.26, 0.16]); box(x, y + 0.075 * k, z, 0.2 * k, 0.012 * k, 0.12 * k, yaw, [0.55, 0.38, 0.22]); for (const [a, b] of [[-0.09, -0.05], [0.09, -0.05], [-0.09, 0.05], [0.09, 0.05]]) { const p = L(a, b); limb([p[0], y + 0.012 * k, p[2]], [p[0], y + 0.075 * k, p[2]], 0.006 * k, WOODC, { la: 2 }); }
+        const p0 = L(-0.13, 0), p1 = L(0.14, 0); limb([p0[0], y + 0.045 * k, p0[2]], [p1[0], y + 0.045 * k, p1[2]], 0.014 * k, [0.4, 0.3, 0.2], { la: 3 }); blob([p1[0], y + 0.045 * k, p1[2]], [0.02 * k, 0.02 * k, 0.02 * k], STEEL, { la: 3, lo: 6 }); }
+      else { box(x, y + 0.02 * k, z, 0.17 * k, 0.014 * k, 0.09 * k, yaw, [0.45, 0.33, 0.2]); for (const b of [-1, 1]) { const p = L(0, b * 0.052); limb([p[0], y + 0.03 * k, p[2]], [p[0], y + 0.09 * k, p[2]], 0.007 * k, WOODC, { la: 2 }); const w = L(0.05, b * 0.056); blob([w[0], y + 0.025 * k, w[2]], [0.025 * k, 0.025 * k, 0.008 * k], [0.28, 0.2, 0.13], { dir: [-si, 0, co], la: 4, lo: 8 }); }
+        const a0 = L(-0.07, 0), a1 = L(0.09, 0); limb([a0[0], y + 0.04 * k, a0[2]], [a1[0], y + 0.15 * k, a1[2]], 0.01 * k, [0.55, 0.4, 0.24], { la: 3 }); blob([a1[0], y + 0.155 * k, a1[2]], [0.02 * k, 0.012 * k, 0.02 * k], [0.3, 0.28, 0.27], { la: 3, lo: 6 }); } };
+    const ship = (x, z, yaw, s, tc, sd) => { const k = U * s, d = [Math.cos(yaw), 0, Math.sin(yaw)], sv = [-d[2], 0, d[0]], y = waterY(x, z), c = [x, y, z];
+      blob(c, [0.27 * k, 0.05 * k, 0.08 * k], [0.5, 0.36, 0.2], { dir: d, la: 5, lo: 10, vr: 0.1 }); blob(add3(c, [0, 0.032 * k, 0]), [0.24 * k, 0.02 * k, 0.065 * k], [0.72, 0.58, 0.36], { dir: d, la: 4, lo: 8 });
+      blob(add3(c, mul3(d, 0.26 * k)), [0.03 * k, 0.07 * k, 0.025 * k], [0.8, 0.66, 0.3], { la: 3, lo: 6 }); limb(add3(c, [0, 0.04 * k, 0]), add3(c, [0, 0.3 * k, 0]), 0.008 * k, WOODC, { la: 2 });
+      leaf(add3(c, [0, 0.08 * k, 0]), [sv[0] * 0.15, 1, sv[2] * 0.15], 0.2 * k, 0.12 * k, tc, { vr: 0.06 });
+      for (const q of [-1, 0, 1]) for (const sg of [-1, 1]) { const px = x + d[0] * q * 0.09 * k + sv[0] * sg * 0.085 * k, pz = z + d[2] * q * 0.09 * k + sv[2] * sg * 0.085 * k; limb([px, y + 0.03 * k, pz], [px + sv[0] * sg * 0.07 * k, y - 0.015 * k, pz + sv[2] * sg * 0.07 * k], 0.005 * k, WOODC, { la: 2 }); } };
+    const KIND = t => /Horse|Clibanarii|Cataphract/.test(t) ? 'horse' : /Catapult|Ram|Ballista/.test(t) ? 'siege' : /Dromon|Trihemiolia|Trireme/.test(t) ? 'ship' : /General|Attila/.test(t) ? 'gen' : 'foot';
+    const units = () => { M = IM; for (const h of D.hexes) { if (!h[7] || h[3] === 10 || h[3] === 14) continue; const us = h[7].split('|'), n = us.length, wet = h[3] === 13;
+      us.forEach((u, ui) => { const [o, t] = u.split(':'), tc = UCOL[o] || [0.6, 0.6, 0.6], kd = KIND(t), sd = h[1] * 0.13 + h[2] * 0.071 + ui * 5, s = n === 1 ? 1 : 0.8, off = n === 1 ? [0, 0] : [(ui ? 1 : -1) * 0.46 * U, (ui ? -1 : 1) * 0.2 * U];
+        const x = h[1] + off[0], z = h[2] + off[1], gyf = (px, pz) => wet ? waterY(px, pz) : Y(px, pz) - 0.05, yaw = rnd(sd, 2, 2) * 6.28, co = Math.cos(yaw), si = Math.sin(yaw), at = (a, b) => [x + (co * a - si * b) * U * s, z + (si * a + co * b) * U * s];
+        const g0 = gyf(x, z); let R = 0.38;
+        if (kd === 'foot') { const gold = /Archer|Bowman/.test(t); for (let r = 0; r < 2; r++) for (let c = 0; c < 5; c++) { const p = at((c - 2) * 0.075, (r - 0.5) * 0.11); man(p[0], p[1], s, tc, gyf, { spear: t !== 'Worker' && !gold }); } }
+        else if (kd === 'horse') { R = 0.4; [[-1, -1], [0, -1], [1, -1], [-0.5, 1], [0.5, 1]].forEach(([c, r], i) => { const p = at(r * 0.09, c * 0.115); rider(p[0], p[1], yaw, s, tc, gyf, sd + i); }); }
+        else if (kd === 'siege') { R = 0.4; for (const sg of [-1, 1]) { const p = at(0, sg * 0.14); siege(p[0], p[1], yaw, s, gyf, /Ram/.test(t)); } }
+        else if (kd === 'ship') { R = 0.4; ship(x, z, yaw, s, tc, sd); }
+        else { R = 0.28; if (/Attila/.test(t)) rider(x, z, yaw, s * 1.3, tc, gyf, sd, { tall: 1.1, plume: [0.85, 0.15, 0.1] }); else rider(x, z, yaw, s * 1.3, tc, gyf, sd, { tall: 1.1, plume: [0.9, 0.78, 0.25], horse: [0.9, 0.88, 0.82] }); }
+        const dy = g0 + 0.62 * U * s * (kd === 'gen' ? 1.1 : 1), rr = R * U * s; cyl(x, dy - 0.012 * U, z, rr * 1.07, 0.012 * U, [0.95, 0.93, 0.86], 24, { cap: [0.95, 0.93, 0.86] }); cyl(x, dy, z, rr, 0.03 * U, tc, 24, { cap: sc3(tc, 1.15).map(v => Math.min(1, v)) }); }); } M = RM; };
+    units();
 
 
     for (const c of chunks) c.res = RESL.filter(q => q.forest && q.x > c.bx0 - AP && q.x < c.bx1 + AP && q.z > c.bz0 - AP && q.z < c.bz1 + AP);
