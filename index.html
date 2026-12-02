@@ -1340,6 +1340,17 @@ Promise.resolve(window.__MD).then(d => {
         else { R = 0.28; if (/Attila/.test(t)) rider(x, z, yaw, s * 0.95, tc, gyf, sd, { tall: 1.1, plume: [0.85, 0.15, 0.1] }); else rider(x, z, yaw, s * 0.95, tc, gyf, sd, { tall: 1.1, plume: [0.9, 0.78, 0.25], horse: [0.9, 0.88, 0.82] }); }
         const q = 0.4 * U * s; UQ.push({ x, y: g0 + 0.32 * U * s + q + 0.02 * U, z, q, name: (UIC[h[1] + ',' + h[2]] || [])[ui] }); }); } M = RM; };
     units();
+    // ---- national borders (Civ V style): a solid owner-colour line just inside the edge plus a soft glow fading inward
+    const BD = []; { const bk = new Map(), kk = (x, z) => Math.floor(x / 40) + ',' + Math.floor(z / 36), at = (x, z) => { const a = Math.floor(x / 40), b = Math.floor(z / 36); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const q of bk.get((a + i) + ',' + (b + j)) || []) if (Math.abs(q[1] - x) < 3 && Math.abs(q[2] - z) < 3) return q; return null; };
+      for (const q of D.hexes) { const k = kk(q[1], q[2]); if (!bk.has(k)) bk.set(k, []); bk.get(k).push(q); }
+      const Ah = 21.05, Rh = Ah * 2 / Math.sqrt(3);
+      const push = (x, z, wet, col, a) => { BD.push(x, (wet ? waterY(x, z) : Y(x, z)) + 0.35, z, col[0], col[1], col[2], a); };
+      for (const q of D.hexes) { const o = q[4]; if (!o || !UCOL[o]) continue; const wet = q[3] === 13, col = UCOL[o], lite = col.map(v => v + (1 - v) * 0.28);
+        for (const [dx, dz] of [[2 * Ah, 0], [-2 * Ah, 0], [Ah, 1.5 * Rh], [-Ah, 1.5 * Rh], [Ah, -1.5 * Rh], [-Ah, -1.5 * Rh]]) { const nb = at(q[1] + dx, q[2] + dz); if (nb && nb[4] === o) continue;
+          const l = Math.hypot(dx, dz), nx = dx / l, nz = dz / l, tx = -nz, tz = nx, mx = q[1] + dx / 2, mz = q[2] + dz / 2, N = 4, hl = Rh / 2 + 0.6;
+          for (let i = 0; i < N; i++) { const t0 = -hl + 2 * hl * i / N, t1 = -hl + 2 * hl * (i + 1) / N, P = (t, d) => [mx + tx * t - nx * d, mz + tz * t - nz * d];
+            const quad = (d0, d1, a0, a1, c0, c1) => { const A = P(t0, d0), B = P(t1, d0), C = P(t1, d1), E = P(t0, d1); push(A[0], A[1], wet, c0, a0); push(B[0], B[1], wet, c0, a0); push(C[0], C[1], wet, c1, a1); push(A[0], A[1], wet, c0, a0); push(C[0], C[1], wet, c1, a1); push(E[0], E[1], wet, c1, a1); };
+            quad(1.5, 8.5, 0.5, 0, col, col); quad(0.15, 1.5, 1, 1, lite, col); quad(-0.35, 0.15, 0.9, 1, [1, 1, 1], lite); } } } }
 
 
     for (const c of chunks) c.res = RESL.filter(q => q.forest && q.x > c.bx0 - AP && q.x < c.bx1 + AP && q.z > c.bz0 - AP && q.z < c.bz1 + AP);
@@ -1439,7 +1450,7 @@ Promise.resolve(window.__MD).then(d => {
         const f = ch => ((dat[o + ch] * (1 - fx) + dat[o + 4 + ch] * fx) * (1 - fy) + (dat[o2 + ch] * (1 - fx) + dat[o2 + 4 + ch] * fx) * fy) / 255; return [Math.min(1, f(0)), Math.min(1, f(1))]; } });
     };
     world.paint();
-    return Object.assign(world, { chunks, merge, tc: out, tv: new Float32Array(tvA), obj: (() => { const i = RM.i.slice(), o1 = RM.v.length / 9; for (const k of IM.i) i.push(k + o1); return { v: RM.v.concat(IM.v), i }; })(), objG: GM, uq: UQ, gal: GL, cities: CITY, AP, x0, x1, z0, z1, span: x1 - x0, zspan: z1 - z0 });
+    return Object.assign(world, { chunks, merge, tc: out, tv: new Float32Array(tvA), obj: (() => { const i = RM.i.slice(), o1 = RM.v.length / 9; for (const k of IM.i) i.push(k + o1); return { v: RM.v.concat(IM.v), i }; })(), objG: GM, uq: UQ, bd: new Float32Array(BD), gal: GL, cities: CITY, AP, x0, x1, z0, z1, span: x1 - x0, zspan: z1 - z0 });
   }
 
   const VS = `#version 300 es
@@ -1461,6 +1472,10 @@ Promise.resolve(window.__MD).then(d => {
   const VUN = `#version 300 es
   in vec3 c; in vec2 k; in vec2 t; uniform mat4 M; uniform vec3 R; out vec2 uv;
   void main(){ uv=t; gl_Position=M*vec4(c+R*k.x+vec3(0.,k.y,0.),1.); }`;
+  const VBD = `#version 300 es
+  in vec3 p; in vec4 c; uniform mat4 M; out vec4 vc; void main(){ vc=c; gl_Position=M*vec4(p,1.); }`;
+  const FBD = `#version 300 es
+  precision highp float; in vec4 vc; out vec4 o; void main(){ o=vec4(vc.rgb,vc.a); }`;
   function prog(vs, fs) {
     const mk = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
     const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, vs)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p;
@@ -1482,6 +1497,8 @@ Promise.resolve(window.__MD).then(d => {
     const mkv = arr => { const o = { vao: gl.createVertexArray(), n: arr.length / 9 }; gl.bindVertexArray(o.vao); const bf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bf); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW);
       for (const [nm, off] of [['p', 0], ['n', 12], ['c', 24]]) { const l2 = gl.getAttribLocation(G.pp, nm); if (l2 >= 0) { gl.enableVertexAttribArray(l2); gl.vertexAttribPointer(l2, 3, gl.FLOAT, false, 36, off); } } gl.bindVertexArray(null); return o; };
     G.models = { land: mkv(w.tv), obj: mki(w.obj) };
+    { G.bp = prog(VBD, FBD); G.bv = gl.createVertexArray(); gl.bindVertexArray(G.bv); const bb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bb); gl.bufferData(gl.ARRAY_BUFFER, w.bd, gl.STATIC_DRAW);
+      for (const [nm, n, off] of [['p', 3, 0], ['c', 4, 12]]) { const l = gl.getAttribLocation(G.bp, nm); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 28, off); } G.bn = w.bd.length / 7; gl.bindVertexArray(null); }
     // unit badges: the 2-D map's own unit pictures on upright discs that turn with the camera
     { const uq = w.uq.filter(q => q.name), names = [...new Set(uq.map(q => q.name))], CS = 160, cols = 8, rows = Math.ceil(names.length / cols), at = document.createElement('canvas'); at.width = CS * cols; at.height = CS * rows; const a2 = at.getContext('2d');
       Promise.all(names.map(n => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = window.__SPR ? window.__SPR[n] : 'sprites/' + n + '.png'; }))).then(ims => {
@@ -1584,6 +1601,7 @@ Promise.resolve(window.__MD).then(d => {
     if (more) redraw();
     gl.useProgram(G.pp); gl.uniformMatrix4fv(gl.getUniformLocation(G.pp, 'M'), false, M);
     for (const mm of [G.models.land, G.models.obj]) if (mm.n) { gl.bindVertexArray(mm.vao); if (mm.idx) gl.drawElements(gl.TRIANGLES, mm.n, gl.UNSIGNED_INT, 0); else gl.drawArrays(gl.TRIANGLES, 0, mm.n); }
+    if (G.bn) { gl.useProgram(G.bp); gl.uniformMatrix4fv(gl.getUniformLocation(G.bp, 'M'), false, M); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.bindVertexArray(G.bv); gl.drawArrays(gl.TRIANGLES, 0, G.bn); gl.depthMask(true); gl.disable(gl.BLEND); gl.useProgram(G.pp); }
     if (G.un) { gl.useProgram(G.un); gl.uniformMatrix4fv(gl.getUniformLocation(G.un, 'M'), false, M); gl.uniform3f(gl.getUniformLocation(G.un, 'R'), Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, G.untex); gl.uniform1i(gl.getUniformLocation(G.un, 'tex'), 0); gl.bindVertexArray(G.unv); gl.drawArrays(gl.TRIANGLES, 0, G.unn); gl.useProgram(G.pp); }
     gl.bindVertexArray(null);
     {
