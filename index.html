@@ -1601,7 +1601,7 @@ Promise.resolve(window.__MD).then(d => {
     if (more) redraw();
     gl.useProgram(G.pp); gl.uniformMatrix4fv(gl.getUniformLocation(G.pp, 'M'), false, M);
     for (const mm of [G.models.land, G.models.obj]) if (mm.n) { gl.bindVertexArray(mm.vao); if (mm.idx) gl.drawElements(gl.TRIANGLES, mm.n, gl.UNSIGNED_INT, 0); else gl.drawArrays(gl.TRIANGLES, 0, mm.n); }
-    if (G.bn) { gl.useProgram(G.bp); gl.uniformMatrix4fv(gl.getUniformLocation(G.bp, 'M'), false, M); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.bindVertexArray(G.bv); gl.drawArrays(gl.TRIANGLES, 0, G.bn); gl.depthMask(true); gl.disable(gl.BLEND); gl.useProgram(G.pp); }
+    if (G.bn) { gl.useProgram(G.bp); gl.uniformMatrix4fv(gl.getUniformLocation(G.bp, 'M'), false, M); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(G.bv); gl.drawArrays(gl.TRIANGLES, 0, G.bn); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); gl.useProgram(G.pp); }
     if (G.un) { gl.useProgram(G.un); gl.uniformMatrix4fv(gl.getUniformLocation(G.un, 'M'), false, M); gl.uniform3f(gl.getUniformLocation(G.un, 'R'), Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, G.untex); gl.uniform1i(gl.getUniformLocation(G.un, 'tex'), 0); gl.bindVertexArray(G.unv); gl.drawArrays(gl.TRIANGLES, 0, G.unn); gl.useProgram(G.pp); }
     gl.bindVertexArray(null);
     {
