@@ -1365,7 +1365,7 @@ Promise.resolve(window.__MD).then(d => {
     const person = (t, tc, x, z, yaw, s, sd, gyf) => { const o = OUTFIT[t] || OUTFIT.Swordsman, key = 'man:' + t + ':' + tc.map(v => Math.round(v * 20)).join('.'), mnt = !!o.mounted;
       const big = (P, dy, k) => P.map(q => { const r = Object.assign({}, q); if (q.t === 'e') { r.c = [q.c[0] * k, (q.c[1] - dy) * k + dy]; r.rx = q.rx * k; r.ry = q.ry * k; r.w = q.w * k; } else { r.a = [q.a[0] * k, (q.a[1] - dy) * k + dy]; r.b = [q.b[0] * k, (q.b[1] - dy) * k + dy]; r.r = q.r * k; r.w = q.w * k; } r.z = q.z * k; return r; });
       const parts = () => mnt ? horseParts(o, tc).concat(big(manParts(t, tc, 0.275), 0.275, 1.45)) : manParts(t, tc, 0);
-      fauna(key, x, z, yaw, FT[key] ? null : (mnt ? { parts: parts(), h: 0.014, K: 0.011 } : { parts: parts(), h: 0.012, K: 0.0098 }), sd, s * (mnt ? 0.46 : 1) * (o.big ? 1.25 : 1));
+      fauna(key, x, z, yaw, FT[key] ? null : (mnt ? { parts: parts(), h: 0.0105, K: 0.0085 } : { parts: parts(), h: 0.0082, K: 0.0068 }), sd, s * (mnt ? 0.46 : 1) * (o.big ? 1.25 : 1));
       // hand-held gear (thin shafts and blades), placed in the figure's own frame
       const k = U * s * (mnt ? 0.46 : 1) * (o.big ? 1.25 : 1) * (mnt ? 1.2 : 1), f = [Math.cos(yaw), 0, Math.sin(yaw)], sv = [-Math.sin(yaw), 0, Math.cos(yaw)], y0 = (gyf ? gyf(x, z) : Y(x, z)), dy = mnt ? 0.275 : 0, P = (a, b, c) => [x + (f[0] * a + sv[0] * c) * k, y0 + (b + dy) * k, z + (f[2] * a + sv[2] * c) * k], W = [0.45, 0.33, 0.2], lm = (a, b, r, c) => limb(P(...a), P(...b), r * k, c, { la: 4, lo: 8, vr: 0.02 });
       if (o.wp === 'pilum' || o.wp === 'spear') { lm([0.02, 0.0, 0.056], [0.03, 0.3, 0.056], 0.005, W); lm([0.03, 0.3, 0.056], [0.032, 0.34, 0.056], 0.008, STEEL); }
