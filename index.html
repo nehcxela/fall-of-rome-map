@@ -1360,13 +1360,14 @@ Promise.resolve(window.__MD).then(d => {
       const SH = o.shield; if (SH) { const sc = o.shield === 'tower' ? [0.007, 0.062, 0.04] : o.shield === 'kite' ? [0.007, 0.06, 0.036] : o.shield === 'small' ? [0.006, 0.034, 0.03] : [0.007, 0.047, 0.047]; E(0.03, o.mounted ? 0.11 : 0.12, sc[0], sc[1], sc[2], o.shield === 'tower' ? tc : mul3(tc, 0.9), 0.0); P[P.length - 1].z = 0.034; }
       return P; };
     const horseParts = (o, tc) => { const hc = o.horse || [[0.45, 0.3, 0.18], [0.3, 0.22, 0.15], [0.62, 0.55, 0.45], [0.2, 0.17, 0.15]][0], P = spec(Object.assign({}, ANI.Horses, { col: hc, hc, lc: mul3(hc, 0.8), mane: mul3(hc, 0.55), tail: [0.18, mul3(hc, 0.5), 1] }));
-      for (const p of P) p.z = 0;
+            P.push({ t: 'e', c: [0.0, 0.335], rx: 0.075, ry: 0.03, w: 0.062, col: tc, z: 0, rot: 0 });
       if (o.barding) { P.push({ t: 'e', c: [0.02, 0.28], rx: 0.17, ry: 0.095, w: 0.075, col: o.barding, z: 0, rot: 0 }); P.push({ t: 'e', c: [0.2, 0.37], rx: 0.07, ry: 0.07, w: 0.05, col: o.barding, z: 0, rot: 0.6 }); P.push({ t: 'e', c: [0.0, 0.36], rx: 0.08, ry: 0.01, w: 0.065, col: tc, z: 0, rot: 0 }); } return P; };
     const person = (t, tc, x, z, yaw, s, sd, gyf) => { const o = OUTFIT[t] || OUTFIT.Swordsman, key = 'man:' + t + ':' + tc.map(v => Math.round(v * 20)).join('.'), mnt = !!o.mounted;
-      const parts = () => mnt ? horseParts(o, tc).concat(manParts(t, tc, 0.275)) : manParts(t, tc, 0);
-      fauna(key, x, z, yaw, FT[key] ? null : (mnt ? { parts: parts(), h: 0.019, K: 0.015 } : { parts: parts(), h: 0.012, K: 0.0098 }), sd, s * (mnt ? 0.46 : 1) * (o.big ? 1.25 : 1));
+      const big = (P, dy, k) => P.map(q => { const r = Object.assign({}, q); if (q.t === 'e') { r.c = [q.c[0] * k, (q.c[1] - dy) * k + dy]; r.rx = q.rx * k; r.ry = q.ry * k; r.w = q.w * k; } else { r.a = [q.a[0] * k, (q.a[1] - dy) * k + dy]; r.b = [q.b[0] * k, (q.b[1] - dy) * k + dy]; r.r = q.r * k; r.w = q.w * k; } r.z = q.z * k; return r; });
+      const parts = () => mnt ? horseParts(o, tc).concat(big(manParts(t, tc, 0.275), 0.275, 1.45)) : manParts(t, tc, 0);
+      fauna(key, x, z, yaw, FT[key] ? null : (mnt ? { parts: parts(), h: 0.014, K: 0.011 } : { parts: parts(), h: 0.012, K: 0.0098 }), sd, s * (mnt ? 0.46 : 1) * (o.big ? 1.25 : 1));
       // hand-held gear (thin shafts and blades), placed in the figure's own frame
-      const k = U * s * (mnt ? 0.46 : 1) * (o.big ? 1.25 : 1), f = [Math.cos(yaw), 0, Math.sin(yaw)], sv = [-Math.sin(yaw), 0, Math.cos(yaw)], y0 = (gyf ? gyf(x, z) : Y(x, z)), dy = mnt ? 0.275 : 0, P = (a, b, c) => [x + (f[0] * a + sv[0] * c) * k, y0 + (b + dy) * k, z + (f[2] * a + sv[2] * c) * k], W = [0.45, 0.33, 0.2], lm = (a, b, r, c) => limb(P(...a), P(...b), r * k, c, { la: 4, lo: 8, vr: 0.02 });
+      const k = U * s * (mnt ? 0.46 : 1) * (o.big ? 1.25 : 1) * (mnt ? 1.2 : 1), f = [Math.cos(yaw), 0, Math.sin(yaw)], sv = [-Math.sin(yaw), 0, Math.cos(yaw)], y0 = (gyf ? gyf(x, z) : Y(x, z)), dy = mnt ? 0.275 : 0, P = (a, b, c) => [x + (f[0] * a + sv[0] * c) * k, y0 + (b + dy) * k, z + (f[2] * a + sv[2] * c) * k], W = [0.45, 0.33, 0.2], lm = (a, b, r, c) => limb(P(...a), P(...b), r * k, c, { la: 4, lo: 8, vr: 0.02 });
       if (o.wp === 'pilum' || o.wp === 'spear') { lm([0.02, 0.0, 0.056], [0.03, 0.3, 0.056], 0.005, W); lm([0.03, 0.3, 0.056], [0.032, 0.34, 0.056], 0.008, STEEL); }
       else if (o.wp === 'lance') { lm([-0.08, 0.1, 0.07], [0.3, 0.14, 0.07], 0.006, W); lm([0.3, 0.14, 0.07], [0.36, 0.145, 0.07], 0.009, STEEL); }
       else if (o.wp === 'sword') { lm([0.026, 0.108, 0.042], [0.05, 0.19, 0.042], 0.004, STEEL); lm([0.024, 0.108, 0.042], [0.03, 0.108, 0.042], 0.008, [0.5, 0.4, 0.2]); }
@@ -1382,7 +1383,7 @@ Promise.resolve(window.__MD).then(d => {
         const g0 = gyf(x, z); let R = 0.38;
         if (kd === 'foot') { for (let r = 0; r < 2; r++) for (let c = 0; c < 5; c++) { const p = at((c - 2) * 0.075, (r - 0.5) * 0.11); person(t, tc, p[0], p[1], yaw, s * 0.95, sd + r * 5 + c, gyf); } }
         else if (kd === 'horse') { R = 0.4; [[-1, -1], [0, -1], [1, -1], [-0.5, 1], [0.5, 1]].forEach(([c, r], i) => { const p = at(r * 0.09, c * 0.115); person(t, tc, p[0], p[1], yaw, s, sd + i, gyf); }); }
-        else if (kd === 'siege') { R = 0.4; for (const sg of [-1, 1]) { const p = at(0, sg * 0.14); siege(p[0], p[1], yaw, s, gyf, /Ram/.test(t)); } }
+        else if (kd === 'siege') { R = 0.4; for (const sg of [-1, 1]) { const p = at(0, sg * 0.2); siege(p[0], p[1], yaw, s * 1.7, gyf, /Ram/.test(t)); } }
         else if (kd === 'ship') { R = 0.4; ship(x, z, yaw, s, tc, sd); }
         else { R = 0.28; person(/Attila/.test(t) ? 'Attila' : 'Great General', tc, x, z, yaw, s, sd, gyf); }
         const q = 0.4 * U * s; UQ.push({ x, y: g0 + 0.32 * U * s + q + 0.02 * U, z, q, name: (UIC[h[1] + ',' + h[2]] || [])[ui] }); }); } M = RM; };
