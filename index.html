@@ -500,6 +500,7 @@ function nearest(x, y) {
   }
   return best && Math.sqrt(bd) < D.R * 1.02 ? best : null;
 }
+const MOTION = false; // all 3D animation (water, sway, smoke, animals, clouds) is frozen while the models are worked on
 let pinned = null, cur = null, selU = null;
 function hover(e) { if (measureOn || pinned || e.target.closest('#card, .zoom, #turns, #army, #uu, #key')) return; const h = nearest(...toMap(e)); if (h !== cur) { cur = h; renderCard(); } }
 let measureOn = false, mA = null, mB = null, mPath = null;
@@ -1769,7 +1770,7 @@ Promise.resolve(window.__MD).then(d => {
         for (const mm of [G.models.land, G.models.obj, G.models.um]) if (mm.n) { gl.bindVertexArray(mm.vao); if (mm.idx) gl.drawElements(gl.TRIANGLES, mm.n, gl.UNSIGNED_INT, 0); else gl.drawArrays(gl.TRIANGLES, 0, mm.n); }
         gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); } }
     const envU = pg => { const u = n2 => gl.getUniformLocation(pg, n2); gl.useProgram(pg); gl.uniformMatrix4fv(u('LM'), false, LMx); gl.uniform4f(u('uS'), sstr, 1 / G.shSZ, 0.5, 0.0012); gl.uniform3f(u('uEye'), eye[0], eye[1], eye[2]); gl.uniform2f(u('uFog'), d * 1.05, d * 3.2);
-      gl.uniform3f(u('uFc'), 0.5 * bg[0] / 255 + 0.5 * 0.82, 0.5 * bg[1] / 255 + 0.5 * 0.89, 0.5 * bg[2] / 255 + 0.5 * 0.95); gl.uniform1f(u('uT'), (performance.now() / 1000) % 600); gl.uniform1i(u('sh'), 1); };
+      gl.uniform3f(u('uFc'), 0.5 * bg[0] / 255 + 0.5 * 0.82, 0.5 * bg[1] / 255 + 0.5 * 0.89, 0.5 * bg[2] / 255 + 0.5 * 0.95); gl.uniform1f(u('uT'), (MOTION ? (performance.now() / 1000) % 600 : 2.3)); gl.uniform1i(u('sh'), 1); };
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, G.shT); gl.activeTexture(gl.TEXTURE0);
     envU(G.pp); envU(G.tp); gl.useProgram(G.tp);
     gl.bindVertexArray(null);
@@ -1780,9 +1781,9 @@ Promise.resolve(window.__MD).then(d => {
     for (const mm of [G.models.land, G.models.obj]) if (mm.n) { gl.bindVertexArray(mm.vao); if (mm.idx) gl.drawElements(gl.TRIANGLES, mm.n, gl.UNSIGNED_INT, 0); else gl.drawArrays(gl.TRIANGLES, 0, mm.n); }
     if (G.models.an.n) { envU(G.pa); gl.uniformMatrix4fv(gl.getUniformLocation(G.pa, 'M'), false, M); gl.uniform1f(gl.getUniformLocation(G.pa, 'uR'), G.w.AP * 0.16); gl.bindVertexArray(G.models.an.vao); gl.drawElements(gl.TRIANGLES, G.models.an.n, gl.UNSIGNED_INT, 0); }
     if (G.bn) { gl.clear(gl.DEPTH_BUFFER_BIT); gl.colorMask(false, false, false, false); gl.bindVertexArray(G.models.land.vao); gl.drawArrays(gl.TRIANGLES, 0, G.models.land.n); gl.colorMask(true, true, true, true); gl.useProgram(G.bp); gl.uniformMatrix4fv(gl.getUniformLocation(G.bp, 'M'), false, M); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.bindVertexArray(G.bv); gl.drawArrays(gl.TRIANGLES, 0, G.bn); if (G.rn) { gl.bindVertexArray(G.rv); gl.drawArrays(gl.TRIANGLES, 0, G.rn); } gl.depthMask(true); gl.disable(gl.BLEND); gl.useProgram(G.pp); gl.bindVertexArray(G.models.um.vao); gl.drawElements(gl.TRIANGLES, G.models.um.n, gl.UNSIGNED_INT, 0); gl.disable(gl.BLEND); gl.useProgram(G.pp); }
-    if (G.smn) { gl.useProgram(G.sm); gl.uniformMatrix4fv(gl.getUniformLocation(G.sm, 'M'), false, M); gl.uniform3f(gl.getUniformLocation(G.sm, 'R'), Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)); gl.uniform1f(gl.getUniformLocation(G.sm, 'uT'), (performance.now() / 1000) % 600); gl.uniform1f(gl.getUniformLocation(G.sm, 'uH'), G.w.AP * 1.7);
+    if (G.smn) { gl.useProgram(G.sm); gl.uniformMatrix4fv(gl.getUniformLocation(G.sm, 'M'), false, M); gl.uniform3f(gl.getUniformLocation(G.sm, 'R'), Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)); gl.uniform1f(gl.getUniformLocation(G.sm, 'uT'), (MOTION ? (performance.now() / 1000) % 600 : 2.3)); gl.uniform1f(gl.getUniformLocation(G.sm, 'uH'), G.w.AP * 1.7);
       gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.bindVertexArray(G.smv); gl.drawArrays(gl.TRIANGLES, 0, G.smn); gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null); }
-    if (G.un) { gl.useProgram(G.un); gl.uniformMatrix4fv(gl.getUniformLocation(G.un, 'M'), false, M); gl.uniform3f(gl.getUniformLocation(G.un, 'R'), Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)); { const cu = typeof cur !== 'undefined' ? cur : null; { const su = window.__selU3; if (su) gl.uniform3f(gl.getUniformLocation(G.un, 'uSel'), su.x, su.z, G.w.AP * 0.12); else gl.uniform3f(gl.getUniformLocation(G.un, 'uSel'), cu ? cu[1] : 0, cu ? cu[2] : 0, cu ? G.w.AP * 1.1 : -1); } gl.uniform1f(gl.getUniformLocation(G.un, 'uT'), (performance.now() / 1000) % 600); } gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, G.untex); gl.uniform1i(gl.getUniformLocation(G.un, 'tex'), 0); gl.bindVertexArray(G.unv); gl.drawArrays(gl.TRIANGLES, 0, G.unn); gl.useProgram(G.pp); }
+    if (G.un) { gl.useProgram(G.un); gl.uniformMatrix4fv(gl.getUniformLocation(G.un, 'M'), false, M); gl.uniform3f(gl.getUniformLocation(G.un, 'R'), Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)); { const cu = typeof cur !== 'undefined' ? cur : null; { const su = window.__selU3; if (su) gl.uniform3f(gl.getUniformLocation(G.un, 'uSel'), su.x, su.z, G.w.AP * 0.12); else gl.uniform3f(gl.getUniformLocation(G.un, 'uSel'), cu ? cu[1] : 0, cu ? cu[2] : 0, cu ? G.w.AP * 1.1 : -1); } gl.uniform1f(gl.getUniformLocation(G.un, 'uT'), (MOTION ? (performance.now() / 1000) % 600 : 2.3)); } gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, G.untex); gl.uniform1i(gl.getUniformLocation(G.un, 'tex'), 0); gl.bindVertexArray(G.unv); gl.drawArrays(gl.TRIANGLES, 0, G.unn); gl.useProgram(G.pp); }
     gl.bindVertexArray(null);
     {
       const fw = [-Math.sin(cam.yaw) * cp, -sp, -Math.cos(cam.yaw) * cp], R = [Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)], U = [R[1] * fw[2] - R[2] * fw[1], R[2] * fw[0] - R[0] * fw[2], R[0] * fw[1] - R[1] * fw[0]];
@@ -1791,7 +1792,7 @@ Promise.resolve(window.__MD).then(d => {
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, G.stex); gl.uniform1i(gl.getUniformLocation(G.sp, 'tex'), 0);
       gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(G.sva); gl.drawArrays(gl.TRIANGLES, 0, G.ns); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.bindVertexArray(null);
     }
-    if (!G.animT) G.animT = setTimeout(() => { G.animT = 0; if (view.classList.contains('is3d')) redraw(); }, 45);
+    if (MOTION && !G.animT) G.animT = setTimeout(() => { G.animT = 0; if (view.classList.contains('is3d')) redraw(); }, 45);
   }
   // ---- terrain model: one sculpted hex for each terrain in the Key (Europe textures), shown under the 3D map
   const TM = (() => {
