@@ -500,6 +500,7 @@ function nearest(x, y) {
   }
   return best && Math.sqrt(bd) < D.R * 1.02 ? best : null;
 }
+const FUSE = [2.4, 0.9], FUSE_S = [1.0, 0.9]; // objects blend into the ground colour/normal over this height (world units) and strength
 const MOTION = false; // all 3D animation (water, sway, smoke, animals, clouds) is frozen while the models are worked on
 let pinned = null, cur = null, selU = null;
 function hover(e) { if (measureOn || pinned || e.target.closest('#card, .zoom, #turns, #army, #uu, #key')) return; const h = nearest(...toMap(e)); if (h !== cur) { cur = h; renderCard(); } }
@@ -1590,9 +1591,11 @@ Promise.resolve(window.__MD).then(d => {
   layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec3 c; uniform mat4 M; uniform float uT; out vec3 vc; out vec3 vn; out vec3 vw; out float vz;
   void main(){ vc=c; vn=n; vw=p; float gr=step(c.r*1.1,c.g)*step(c.b*1.3,c.g)*step(c.g,.5)*step(n.y,.97); float ph=p.x*.2+p.z*.17; vec3 q=p+gr*vec3(.22*sin(uT*1.9+ph),0.,.18*sin(uT*1.6+ph*1.3+2.)); gl_Position=M*vec4(q,1.); vz=gl_Position.w; }`;
   const FT2 = `#version 300 es
-  precision highp float; precision highp sampler2DShadow; in vec3 vc; in vec3 vn; in vec3 vw; in float vz; out vec4 o;` + ENV + `
-  void main(){ vec3 N=normalize(vn); float sd=shadowAt(vw,N); float lit=clamp(dot(N,normalize(LW))*1.2+.25,0.,1.);
-    vec3 col=vc*(1.-.12*cloudAt(vw.xz))*(1.-(1.-sd)*.45*lit)*mix(vec3(.95,.98,1.04),vec3(1.06,1.0,.9),lit*sd); o=vec4(hazeAt(col,vz),1.); }`;
+  precision highp float; precision highp sampler2DShadow; in vec3 vc; in vec3 vn; in vec3 vw; in float vz; out vec4 o; uniform sampler2D uG; uniform vec4 uGb; uniform vec2 uGd;` + ENV + `
+  void main(){ vec3 N=normalize(vn); vec3 bc=vc;
+    if(uGd.x>0.){ vec4 g=texture(uG,(vw.xz-uGb.xy)*uGb.zw); if(g.x>-50.){ float f=uGd.y*(1.-smoothstep(-.15,uGd.x,vw.y-g.x)); bc=mix(vc,g.gba,f); N=normalize(mix(N,vec3(0.,1.,0.),f*.75)); } }
+    float sd=shadowAt(vw,N); float lit=clamp(dot(N,normalize(LW))*1.2+.25,0.,1.);
+    vec3 col=bc*(1.-.12*cloudAt(vw.xz))*(1.-(1.-sd)*.45*lit)*mix(vec3(.95,.98,1.04),vec3(1.06,1.0,.9),lit*sd); o=vec4(hazeAt(col,vz),1.); }`;
   const VSM = `#version 300 es
   in vec3 c; in vec2 k; in vec2 t; uniform mat4 M; uniform vec3 R; uniform float uT; uniform float uH; out vec2 uv; out float al;
   void main(){ float age=fract(uT*.06+t.x); vec3 p=c+vec3(0.,age*uH,0.)+vec3(.55,0.,.35)*age*age*uH*.9+vec3(sin(t.y*6.+age*4.),0.,cos(t.y*5.+age*3.))*.04*uH*age; float sz=(.02+.075*age)*uH;
@@ -1654,6 +1657,16 @@ Promise.resolve(window.__MD).then(d => {
           for (const [kx, ky] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) sv.push(ct.x + ox * w.AP, ct.y + 0.5 * w.AP, ct.z + oz * w.AP, kx, ky, ph, rr); } }
       G.smv = gl.createVertexArray(); gl.bindVertexArray(G.smv); const smb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, smb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(sv), gl.STATIC_DRAW);
       for (const [nm, n, off] of [['c', 3, 0], ['k', 2, 12], ['t', 2, 20]]) { const l = gl.getAttribLocation(G.sm, nm); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 28, off); } G.smn = sv.length / 7; gl.bindVertexArray(null); }
+    // ground bake: top-down height + colour map of the terrain, so every object can melt into the ground it stands on
+    { G.gOn = 0; const ext = gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float');
+      if (ext) { try { const gp = prog(`#version 300 es
+          layout(location=0) in vec3 p; layout(location=2) in vec3 c; uniform vec4 gb; out vec4 v; void main(){ v=vec4(p.y,c); gl_Position=vec4((p.x-gb.x)*gb.z*2.-1.,(p.z-gb.y)*gb.w*2.-1.,0.,1.); }`, `#version 300 es
+          precision highp float; in vec4 v; out vec4 o; void main(){ o=v; }`);
+        const GW = 2048, GH = Math.max(256, Math.min(2048, Math.round(GW * w.zspan / w.span))); G.gT = gl.createTexture(); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, G.gT);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, GW, GH, 0, gl.RGBA, gl.HALF_FLOAT, null); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+        const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, G.gT, 0);
+        if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) { G.gP = gp; G.gF = fb; G.gW = GW; G.gH = GH; G.gSig = -1; G.gOn = 1; }
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE0); } catch (e) { console.warn('ground bake failed', e); G.gOn = 0; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE0); } } }
     { G.bp = prog(VBD, FBD); G.bv = gl.createVertexArray(); gl.bindVertexArray(G.bv); const bb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bb); gl.bufferData(gl.ARRAY_BUFFER, w.bd, gl.STATIC_DRAW);
       for (const [nm, n, off] of [['p', 3, 0], ['c', 4, 12]]) { const l = gl.getAttribLocation(G.bp, nm); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 28, off); } G.bn = w.bd.length / 7; gl.bindVertexArray(null); }
     // unit badges: the 2-D map's own unit pictures on upright discs that turn with the camera
@@ -1780,9 +1793,13 @@ Promise.resolve(window.__MD).then(d => {
         for (const c of G.w.chunks) if (c.vao) { gl.bindVertexArray(c.vao); gl.drawElements(gl.TRIANGLES, c.n, gl.UNSIGNED_INT, 0); }
         for (const mm of [G.models.land, G.models.obj, G.models.um]) if (mm.n) { gl.bindVertexArray(mm.vao); if (mm.idx) gl.drawElements(gl.TRIANGLES, mm.n, gl.UNSIGNED_INT, 0); else gl.drawArrays(gl.TRIANGLES, 0, mm.n); }
         gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); } }
+    if (G.gOn) { let sig = 0; G.w.chunks.forEach((c, i) => { sig += c.vao ? (1 + (c.lod || 0)) * (i + 1) : 0; });
+      if (sig !== G.gSig) { G.gSig = sig; const cull = gl.isEnabled(gl.CULL_FACE), dep = gl.isEnabled(gl.DEPTH_TEST), bl = gl.isEnabled(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, G.gF); gl.viewport(0, 0, G.gW, G.gH); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.clearBufferfv(gl.COLOR, 0, [-1e4, 0, 0, 0]);
+        gl.useProgram(G.gP); gl.uniform4f(gl.getUniformLocation(G.gP, 'gb'), G.w.x0, G.w.z0, 1 / G.w.span, 1 / G.w.zspan); for (const c of G.w.chunks) if (c.vao) { gl.bindVertexArray(c.vao); gl.drawElements(gl.TRIANGLES, c.n, gl.UNSIGNED_INT, 0); }
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); if (cull) gl.enable(gl.CULL_FACE); if (dep) gl.enable(gl.DEPTH_TEST); if (bl) gl.enable(gl.BLEND); } }
     const envU = pg => { const u = n2 => gl.getUniformLocation(pg, n2); gl.useProgram(pg); gl.uniformMatrix4fv(u('LM'), false, LMx); gl.uniform4f(u('uS'), sstr, 1 / G.shSZ, 0.5, 0.0012); gl.uniform3f(u('uEye'), eye[0], eye[1], eye[2]); gl.uniform2f(u('uFog'), d * 1.05, d * 3.2);
-      gl.uniform3f(u('uFc'), 0.5 * bg[0] / 255 + 0.5 * 0.82, 0.5 * bg[1] / 255 + 0.5 * 0.89, 0.5 * bg[2] / 255 + 0.5 * 0.95); gl.uniform1f(u('uT'), (MOTION ? (performance.now() / 1000) % 600 : 2.3)); gl.uniform1i(u('sh'), 1); };
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, G.shT); gl.activeTexture(gl.TEXTURE0);
+      gl.uniform3f(u('uFc'), 0.5 * bg[0] / 255 + 0.5 * 0.82, 0.5 * bg[1] / 255 + 0.5 * 0.89, 0.5 * bg[2] / 255 + 0.5 * 0.95); gl.uniform1f(u('uT'), (MOTION ? (performance.now() / 1000) % 600 : 2.3)); gl.uniform1i(u('sh'), 1); gl.uniform1i(u('uG'), 3); gl.uniform4f(u('uGb'), G.w.x0, G.w.z0, 1 / G.w.span, 1 / G.w.zspan); gl.uniform2f(u('uGd'), G.gOn ? FUSE[0] : 0, FUSE[1]); };
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, G.shT); if (G.gT) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, G.gT); } gl.activeTexture(gl.TEXTURE0);
     envU(G.pp); envU(G.tp); gl.useProgram(G.tp);
     gl.bindVertexArray(null);
     for (const c of G.w.chunks) if (c.vis && c.vao) { gl.bindVertexArray(c.vao); gl.drawElements(gl.TRIANGLES, c.n, gl.UNSIGNED_INT, 0); }
@@ -1790,8 +1807,8 @@ Promise.resolve(window.__MD).then(d => {
     if (more) redraw();
     gl.useProgram(G.pp); gl.uniformMatrix4fv(gl.getUniformLocation(G.pp, 'M'), false, M);
     for (const mm of [G.models.land, G.models.obj]) if (mm.n) { gl.bindVertexArray(mm.vao); if (mm.idx) gl.drawElements(gl.TRIANGLES, mm.n, gl.UNSIGNED_INT, 0); else gl.drawArrays(gl.TRIANGLES, 0, mm.n); }
-    if (G.models.an.n) { envU(G.pa); gl.uniformMatrix4fv(gl.getUniformLocation(G.pa, 'M'), false, M); gl.uniform1f(gl.getUniformLocation(G.pa, 'uR'), G.w.AP * 0.16); gl.bindVertexArray(G.models.an.vao); gl.drawElements(gl.TRIANGLES, G.models.an.n, gl.UNSIGNED_INT, 0); }
-    if (G.bn) { gl.clear(gl.DEPTH_BUFFER_BIT); gl.colorMask(false, false, false, false); gl.bindVertexArray(G.models.land.vao); gl.drawArrays(gl.TRIANGLES, 0, G.models.land.n); gl.colorMask(true, true, true, true); gl.useProgram(G.bp); gl.uniformMatrix4fv(gl.getUniformLocation(G.bp, 'M'), false, M); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.bindVertexArray(G.bv); gl.drawArrays(gl.TRIANGLES, 0, G.bn); if (G.rn) { gl.bindVertexArray(G.rv); gl.drawArrays(gl.TRIANGLES, 0, G.rn); } gl.depthMask(true); gl.disable(gl.BLEND); gl.useProgram(G.pp); gl.bindVertexArray(G.models.um.vao); gl.drawElements(gl.TRIANGLES, G.models.um.n, gl.UNSIGNED_INT, 0); gl.disable(gl.BLEND); gl.useProgram(G.pp); }
+    if (G.models.an.n) { envU(G.pa); gl.uniform2f(gl.getUniformLocation(G.pa, 'uGd'), G.gOn ? FUSE_S[0] : 0, FUSE_S[1]); gl.uniformMatrix4fv(gl.getUniformLocation(G.pa, 'M'), false, M); gl.uniform1f(gl.getUniformLocation(G.pa, 'uR'), G.w.AP * 0.16); gl.bindVertexArray(G.models.an.vao); gl.drawElements(gl.TRIANGLES, G.models.an.n, gl.UNSIGNED_INT, 0); }
+    if (G.bn) { gl.clear(gl.DEPTH_BUFFER_BIT); gl.colorMask(false, false, false, false); gl.bindVertexArray(G.models.land.vao); gl.drawArrays(gl.TRIANGLES, 0, G.models.land.n); gl.colorMask(true, true, true, true); gl.useProgram(G.bp); gl.uniformMatrix4fv(gl.getUniformLocation(G.bp, 'M'), false, M); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.bindVertexArray(G.bv); gl.drawArrays(gl.TRIANGLES, 0, G.bn); if (G.rn) { gl.bindVertexArray(G.rv); gl.drawArrays(gl.TRIANGLES, 0, G.rn); } gl.depthMask(true); gl.disable(gl.BLEND); gl.useProgram(G.pp); gl.uniform2f(gl.getUniformLocation(G.pp, 'uGd'), G.gOn ? FUSE_S[0] : 0, FUSE_S[1]); gl.bindVertexArray(G.models.um.vao); gl.drawElements(gl.TRIANGLES, G.models.um.n, gl.UNSIGNED_INT, 0); gl.uniform2f(gl.getUniformLocation(G.pp, 'uGd'), G.gOn ? FUSE[0] : 0, FUSE[1]); gl.disable(gl.BLEND); gl.useProgram(G.pp); }
     if (G.smn) { gl.useProgram(G.sm); gl.uniformMatrix4fv(gl.getUniformLocation(G.sm, 'M'), false, M); gl.uniform3f(gl.getUniformLocation(G.sm, 'R'), Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)); gl.uniform1f(gl.getUniformLocation(G.sm, 'uT'), (MOTION ? (performance.now() / 1000) % 600 : 2.3)); gl.uniform1f(gl.getUniformLocation(G.sm, 'uH'), G.w.AP * 1.7);
       gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.bindVertexArray(G.smv); gl.drawArrays(gl.TRIANGLES, 0, G.smn); gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null); }
     if (G.un) { gl.useProgram(G.un); gl.uniformMatrix4fv(gl.getUniformLocation(G.un, 'M'), false, M); gl.uniform3f(gl.getUniformLocation(G.un, 'R'), Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)); { const cu = typeof cur !== 'undefined' ? cur : null; { const su = window.__selU3; if (su) gl.uniform3f(gl.getUniformLocation(G.un, 'uSel'), su.x, su.z, G.w.AP * 0.12); else gl.uniform3f(gl.getUniformLocation(G.un, 'uSel'), cu ? cu[1] : 0, cu ? cu[2] : 0, cu ? G.w.AP * 1.1 : -1); } gl.uniform1f(gl.getUniformLocation(G.un, 'uT'), (MOTION ? (performance.now() / 1000) % 600 : 2.3)); } gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, G.untex); gl.uniform1i(gl.getUniformLocation(G.un, 'tex'), 0); gl.bindVertexArray(G.unv); gl.drawArrays(gl.TRIANGLES, 0, G.unn); gl.useProgram(G.pp); }
