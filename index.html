@@ -1141,9 +1141,21 @@ Promise.resolve(window.__MD).then(d => {
     const Y = (x, z) => hAt(x, z);
 
     // ---- animals: smooth bodies, jointed legs, neck, head, ears, horns / antlers, tail
+    // a proper horse in side profile (x forward): deep chest, arched neck, tapered head with muzzle and ears, jointed legs with hocks
+    const horseBody = (hc, mc) => { const P = [], dk = [0.12, 0.1, 0.08], lc = mul3(hc, 0.78), E = (cx, cy, rx, ry, w, col, z, rot) => P.push({ t: 'e', c: [cx, cy], rx, ry, w, col, z: z || 0, rot: rot || 0 }), S = (ax, ay, bx, by, r, w, col, z) => P.push({ t: 's', a: [ax, ay], b: [bx, by], r, w, col, z: z || 0 });
+      E(0.0, 0.27, 0.2, 0.07, 0.062, hc); E(0.15, 0.282, 0.1, 0.088, 0.058, hc); E(-0.145, 0.286, 0.1, 0.08, 0.07, hc); E(0.02, 0.24, 0.16, 0.045, 0.05, mul3(hc, 0.9));
+      S(0.15, 0.325, 0.262, 0.455, 0.034, 0.03, hc); E(0.215, 0.415, 0.05, 0.065, 0.033, hc, 0, 0.7);
+      E(0.308, 0.447, 0.09, 0.031, 0.025, hc, 0, -0.95); E(0.29, 0.462, 0.04, 0.04, 0.028, hc); E(0.358, 0.385, 0.03, 0.023, 0.021, mul3(hc, 0.55), 0, -0.95);
+      for (const sg of [1, -1]) S(0.262, 0.478, 0.268, 0.515, 0.01, 0.006, hc, sg * 0.014);
+      S(0.145, 0.335, 0.262, 0.47, 0.012, 0.018, mc); S(0.268, 0.465, 0.3, 0.44, 0.009, 0.012, mc);
+      S(-0.235, 0.31, -0.3, 0.2, 0.02, 0.024, mc); S(-0.3, 0.2, -0.29, 0.11, 0.015, 0.018, mc);
+      for (const sg of [1, -1]) { const z = sg * 0.034;
+        S(0.15, 0.23, 0.165, 0.12, 0.024, 0.022, hc, z); S(0.165, 0.12, 0.16, 0.04, 0.0115, 0.012, lc, z); E(0.168, 0.016, 0.019, 0.012, 0.015, dk, z);
+        E(-0.135, 0.225, 0.062, 0.088, 0.044, hc, z, 0.35); S(-0.11, 0.18, -0.175, 0.105, 0.019, 0.019, lc, z); S(-0.175, 0.105, -0.16, 0.04, 0.0115, 0.012, lc, z); E(-0.158, 0.016, 0.019, 0.012, 0.015, dk, z); }
+      return P; };
     const ANI = {
       Cattle: { L: 0.34, W: 0.17, H: 0.19, lg: 0.1, legR: 0.02, col: [0.46, 0.29, 0.19], c2: [0.93, 0.9, 0.85], sp: 0.42, neck: [0.08, 0.15, 0.06], head: [0.12, -0.5, 0.045], hc: [0.44, 0.27, 0.18], snout: [0.86, 0.62, 0.58], ear: 1, horn: 1, tail: [0.12, [0.32, 0.2, 0.14]] },
-      Horses: { L: 0.38, W: 0.11, H: 0.16, lg: 0.19, legR: 0.014, col: [0.5, 0.28, 0.17], lc: [0.36, 0.22, 0.14], neck: [0.17, 0.95, 0.05], head: [0.15, -0.75, 0.04], hc: [0.48, 0.27, 0.16], ear: 1, mane: [0.14, 0.1, 0.07], tail: [0.18, [0.14, 0.1, 0.08], 1] },
+      Horses: { get parts() { return horseBody([0.5, 0.28, 0.17], [0.14, 0.1, 0.07]); }, h: 0.0085, K: 0.0045, L: 0.38, W: 0.11, H: 0.16, lg: 0.19, legR: 0.014, col: [0.5, 0.28, 0.17], lc: [0.36, 0.22, 0.14], neck: [0.17, 0.95, 0.05], head: [0.15, -0.75, 0.04], hc: [0.48, 0.27, 0.16], ear: 1, mane: [0.14, 0.1, 0.07], tail: [0.18, [0.14, 0.1, 0.08], 1] },
       Sheep: { L: 0.26, W: 0.18, H: 0.17, lg: 0.07, legR: 0.012, col: [0.93, 0.92, 0.88], wool: 1, lc: [0.26, 0.23, 0.21], neck: [0.05, 0.2, 0.05], head: [0.08, -0.4, 0.035], hc: [0.27, 0.24, 0.22], ear: 1 },
       Deer: { L: 0.3, W: 0.095, H: 0.13, lg: 0.2, legR: 0.012, col: [0.7, 0.48, 0.28], lc: [0.5, 0.36, 0.24], neck: [0.15, 0.95, 0.045], head: [0.11, -0.45, 0.032], hc: [0.66, 0.45, 0.27], snout: [0.2, 0.15, 0.12], ear: 1, ant: 1, tail: [0.05, [0.95, 0.92, 0.85], 1] },
       Furs: { L: 0.23, W: 0.085, H: 0.09, lg: 0.065, legR: 0.011, col: [0.88, 0.45, 0.14], lc: [0.15, 0.11, 0.09], neck: [0.04, 0.15, 0.04], head: [0.095, -0.1, 0.03], hc: [0.9, 0.5, 0.17], snout: [0.2, 0.15, 0.12], ear: 1, tail: [0.24, [0.88, 0.46, 0.14], 1, [0.97, 0.96, 0.93]] },
@@ -1413,7 +1425,7 @@ Promise.resolve(window.__MD).then(d => {
       if (o.quiver) E(-0.026, 0.14, 0.01, 0.036, 0.012, [0.4, 0.28, 0.18], 0.0, 0.5);
       const SH = o.shield; if (SH) { const sc = o.shield === 'tower' ? [0.007, 0.062, 0.04] : o.shield === 'kite' ? [0.007, 0.06, 0.036] : o.shield === 'small' ? [0.006, 0.034, 0.03] : [0.007, 0.047, 0.047]; E(0.036, o.mounted ? 0.11 : 0.125, sc[0], sc[1], sc[2], o.shield === 'tower' ? tc : mul3(tc, 0.9), 0.0); P[P.length - 1].z = 0.05; }
       return P; };
-    const horseParts = (o, tc) => { const hc = o.horse || [[0.45, 0.3, 0.18], [0.3, 0.22, 0.15], [0.62, 0.55, 0.45], [0.2, 0.17, 0.15]][0], P = spec(Object.assign({}, ANI.Horses, { col: hc, hc, lc: mul3(hc, 0.8), mane: mul3(hc, 0.55), tail: [0.18, mul3(hc, 0.5), 1] }));
+    const horseParts = (o, tc) => { const hc = o.horse || [[0.45, 0.3, 0.18], [0.3, 0.22, 0.15], [0.62, 0.55, 0.45], [0.2, 0.17, 0.15]][0], P = horseBody(hc, mul3(hc, 0.5));
             P.push({ t: 'e', c: [0.0, 0.335], rx: 0.075, ry: 0.03, w: 0.062, col: tc, z: 0, rot: 0 });
       if (o.barding) { P.push({ t: 'e', c: [0.02, 0.28], rx: 0.17, ry: 0.095, w: 0.075, col: o.barding, z: 0, rot: 0 }); P.push({ t: 'e', c: [0.2, 0.37], rx: 0.07, ry: 0.07, w: 0.05, col: o.barding, z: 0, rot: 0.6 }); P.push({ t: 'e', c: [0.0, 0.36], rx: 0.08, ry: 0.01, w: 0.065, col: tc, z: 0, rot: 0 }); } return P; };
     const person = (t, tc, x, z, yaw, s, sd, gyf) => { const o = OUTFIT[t] || OUTFIT.Swordsman, key = 'man:' + t + ':' + tc.map(v => Math.round(v * 20)).join('.'), mnt = !!o.mounted;
@@ -1587,7 +1599,7 @@ Promise.resolve(window.__MD).then(d => {
   const vec3 LW = vec3(-.4,.8,.5);
   float hsh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
   float vnz(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hsh(i),hsh(i+vec2(1,0)),f.x),mix(hsh(i+vec2(0,1)),hsh(i+vec2(1,1)),f.x),f.y); }
-  float cloudAt(vec2 w){ vec2 q=w*.0042+vec2(.35,.22)*uT*.05; float n=.6*vnz(q)+.3*vnz(q*2.3+7.)+.1*vnz(q*5.1); return smoothstep(.52,.78,n); }
+  float cloudAt(vec2 w){ return 0.; } // cloud shadows removed (they only made sense while moving)
   float shadowAt(vec3 w, vec3 N){ if(uS.x<=0.) return 1.; vec4 q=LM*vec4(w+N*uS.z,1.); vec3 s=q.xyz/q.w*.5+.5; if(s.x<0.||s.x>1.||s.y<0.||s.y>1.||s.z>1.) return 1.;
     float r=0.; for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++) r+=texture(sh,vec3(s.xy+vec2(float(i),float(j))*uS.y*1.3,s.z-uS.w)); return mix(1.,r/9.,uS.x); }
   vec3 hazeAt(vec3 c, float vz){ return mix(c,uFc,smoothstep(uFog.x,uFog.y,vz)*.6); }`;
