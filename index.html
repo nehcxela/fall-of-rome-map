@@ -1528,11 +1528,17 @@ Promise.resolve(window.__MD).then(d => {
         const a = (fj * nx + fi) * 9, b = a + 9, c2 = a + nx * 9, d2 = c2 + 9, m = ch => (v[a + ch] * (1 - fx) + v[b + ch] * fx) * (1 - fz) + (v[c2 + ch] * (1 - fx) + v[d2 + ch] * fx) * fz; return [m(1), m(6), m(7), m(8)]; };
       const pv = (px, py, pz, ax, ay, az, r, g, b, fd) => { const q = gs(px, pz); if (q) { const f = 0.9 * (1 - sst(-0.15, fd, py - q[0])); if (f > 0) { r += (q[1] - r) * f; g += (q[2] - g) * f; b += (q[3] - b) * f; const k = f * 0.75; ax *= 1 - k; az *= 1 - k; ay = ay * (1 - k) + k; const l = Math.hypot(ax, ay, az) || 1; ax /= l; ay /= l; az /= l; } } X.push(px, py, pz, ax * 2, ay * 2, az * 2, r, g, b); };
       for (const sr of world.srcs) { const XT = sr === world.srcs[1] ? XU : XI, bk = sr.bk[c.id]; if (!bk || !bk.length) continue; const rm = new Map(); for (let t = 0; t < bk.length; t++) { let o = rm.get(bk[t]); if (o === undefined) { o = (X.length / 9) + xo; rm.set(bk[t], o); const a = bk[t] * 9, vv2 = sr.v; pv(vv2[a], vv2[a + 1], vv2[a + 2], vv2[a + 3], vv2[a + 4], vv2[a + 5], vv2[a + 6], vv2[a + 7], vv2[a + 8], sr.fd); } XT.push(o); } }
-      if (li >= 2) { const ib = world.instB[c.id]; for (let t = 0; t < ib.length; t += 2) { const e = world.instList[ib[t]], T = e.T, l = e.l, k = ib[t + 1], x = l[k], y = l[k + 1], z = l[k + 2], yaw = l[k + 3], sc = l[k + 4], tn = l[k + 5], fw = [Math.cos(yaw), Math.sin(yaw)], base = X.length / 9;
-          for (let p = 0; p < T.p.length / 3; p++) { const lx = T.p[p * 3] * sc, ly = T.p[p * 3 + 1] * sc, lz = T.p[p * 3 + 2] * sc, nx2 = T.n[p * 3], ny2 = T.n[p * 3 + 1], nz2 = T.n[p * 3 + 2];
-            pv(x + fw[0] * lx - fw[1] * lz, y + ly, z + fw[1] * lx + fw[0] * lz, fw[0] * nx2 - fw[1] * nz2, ny2, fw[1] * nx2 + fw[0] * nz2, Math.min(1, T.c[p * 3] * tn), Math.min(1, T.c[p * 3 + 1] * tn), Math.min(1, T.c[p * 3 + 2] * tn), 1.0); }
-          for (const ti of T.i) XU.push(xo + base + ti); } }
-      const vv = new Float32Array(v.length + sk.length + X.length); vv.set(v); vv.set(sk, v.length); vv.set(X, v.length + sk.length); for (const t of skI) ix.push(t + nv); for (const t of XI) ix.push(t); const u0 = ix.length; for (const t of XU) ix.push(t);
+      let UC = null;
+      if (li >= 2) { UC = world.uc.get(c.id); if (!UC) { // stamped once per chunk and reused at every resolution, so zooming back and forth costs nothing
+          const ib = world.instB[c.id], Uv = [], Ui = []; for (let t = 0; t < ib.length; t += 2) { const e = world.instList[ib[t]], T = e.T, l = e.l, k = ib[t + 1], x = l[k], y = l[k + 1], z = l[k + 2], yaw = l[k + 3], sc = l[k + 4], tn = l[k + 5], co = Math.cos(yaw), si = Math.sin(yaw), base = Uv.length / 9, g = gs(x, z), gh = g ? g[0] : -1e9, np = T.p.length / 3;
+            for (let p = 0; p < np; p++) { const lx = T.p[p * 3] * sc, ly = T.p[p * 3 + 1] * sc, lz = T.p[p * 3 + 2] * sc, nx2 = T.n[p * 3], ny2 = T.n[p * 3 + 1], nz2 = T.n[p * 3 + 2], py = y + ly; let r = Math.min(1, T.c[p * 3] * tn), g2 = Math.min(1, T.c[p * 3 + 1] * tn), b = Math.min(1, T.c[p * 3 + 2] * tn), ax = co * nx2 - si * nz2, ay = ny2, az = si * nx2 + co * nz2;
+              if (py - gh < 1.0) { const f = 0.9 * (1 - sst(-0.15, 1.0, py - gh)); if (f > 0) { r += (g[1] - r) * f; g2 += (g[2] - g2) * f; b += (g[3] - b) * f; const kk = f * 0.75; ax *= 1 - kk; az *= 1 - kk; ay = ay * (1 - kk) + kk; const ll = Math.hypot(ax, ay, az) || 1; ax /= ll; ay /= ll; az /= ll; } }
+              Uv.push(x + co * lx - si * lz, py, z + si * lx + co * lz, ax * 2, ay * 2, az * 2, r, g2, b); }
+            for (const ti of T.i) Ui.push(base + ti); }
+          UC = { v: new Float32Array(Uv), i: new Uint32Array(Ui) }; world.uc.set(c.id, UC); world.ucN += UC.v.length / 9; for (const [kk, vv3] of world.uc) { if (world.ucN <= 2500000 || kk === c.id) break; world.ucN -= vv3.v.length / 9; world.uc.delete(kk); } } }
+      const ubase = xo + X.length / 9;
+      if (UC) for (let t = 0; t < UC.i.length; t++) XU.push(ubase + UC.i[t]);
+      const vv = new Float32Array(v.length + sk.length + X.length + (UC ? UC.v.length : 0)); vv.set(v); vv.set(sk, v.length); vv.set(X, v.length + sk.length); if (UC) vv.set(UC.v, v.length + sk.length + X.length); for (const t of skI) ix.push(t + nv); for (const t of XI) ix.push(t); const u0 = ix.length; for (const t of XU) ix.push(t);
       return { v: vv, i: new Uint32Array(ix), u0 };
     };
     // rivers and roads are the 2D layer images drawn over the ground (with transparency); they obey the Rivers / Roads switches
@@ -1590,7 +1596,7 @@ Promise.resolve(window.__MD).then(d => {
     const objI = RM.i.slice(), o1 = RM.v.length / 9; for (const k of IM.i) objI.push(k + o1);
     const srcs = [[new Float32Array(RM.v.concat(IM.v)), objI, 2.4], [new Float32Array(UMs.v), UMs.i, 1.0], [new Float32Array(AMs.v), AMs.i, 1.0]].map(([v, ii, fd]) => { const bk = Array.from({ length: chunks.length }, () => []);
       for (let t = 0; t + 2 < ii.length; t += 3) { const a = ii[t] * 9, b = ii[t + 1] * 9, c3 = ii[t + 2] * 9, ch = chOf((v[a] + v[b] + v[c3]) / 3, (v[a + 2] + v[b + 2] + v[c3 + 2]) / 3); if (ch >= 0) bk[ch].push(ii[t], ii[t + 1], ii[t + 2]); } return { v, fd, bk }; });
-    const instList = Object.values(INST), instB = Array.from({ length: chunks.length }, () => []); instList.forEach((e, ei) => { for (let k = 0; k < e.l.length; k += 8) { const ch = chOf(e.l[k], e.l[k + 2]); if (ch >= 0) instB[ch].push(ei, k); } });
+    world.uc = new Map(); world.ucN = 0; const instList = Object.values(INST), instB = Array.from({ length: chunks.length }, () => []); instList.forEach((e, ei) => { for (let k = 0; k < e.l.length; k += 8) { const ch = chOf(e.l[k], e.l[k + 2]); if (ch >= 0) instB[ch].push(ei, k); } });
     return Object.assign(world, { chunks, merge, tc: out, tv: new Float32Array(tvA), srcs, instList, instB, objG: GM, Yf: Y, Wf: waterY, uq: UQ, bd: new Float32Array(BD), gal: GL, cities: CITY, AP, x0, x1, z0, z1, span: x1 - x0, zspan: z1 - z0 });
   }
 
@@ -1804,14 +1810,14 @@ Promise.resolve(window.__MD).then(d => {
     gl.uniform4f(gl.getUniformLocation(G.tp, 'T'), G.w.x0, G.w.z0, 1 / G.w.span, 1 / G.w.zspan);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, G.tex); gl.uniform1i(gl.getUniformLocation(G.tp, 'tex'), 0);
     // each hex is built from the terrain model; resolution follows how large the hex is on screen
-    const tf = Math.tan(FOV / 2), asp = W / H, thr = [26, 52, 104], hys = [1.06, 0.82]; let budget = 320000, more = false;
+    const tf = Math.tan(FOV / 2), asp = W / H, thr = [26, 52, 104], hys = [1.06, 0.82]; const tMerge = performance.now(); let more = false;
     for (const c of G.w.chunks) {
       const dx = c.cx - eye[0], dy = -eye[1], dz = c.cz - eye[2], dd = Math.hypot(dx, dy, dz);
       const cw = M[3] * c.cx + M[11] * c.cz + M[15] + M[7] * 10, nxx = (M[0] * c.cx + M[8] * c.cz + M[12] + M[4] * 10) / cw, nyy = (M[1] * c.cx + M[9] * c.cz + M[13] + M[5] * 10) / cw, rn = c.rad / (dd * tf);
       c.vis = cw < c.rad * 2 || (Math.abs(nxx) < 1.15 + 1.6 * rn / asp && Math.abs(nyy) < 1.15 + 1.6 * rn); if (!c.vis) continue;
       const hexPx = 42.1 / (dd * 2 * tf / H); let want = hexPx < thr[0] ? 0 : hexPx < thr[1] ? 1 : hexPx < thr[2] ? 2 : 3;
       if (c.lod >= 0 && want !== c.lod) { const edge = want > c.lod ? thr[c.lod] * hys[0] : thr[want] * hys[1]; if (want > c.lod ? hexPx < edge : hexPx > edge) want = c.lod; }
-      if (want !== c.lod) { if (budget > 0 || c.lod < 0) { const m = G.w.merge(c, want); chunkGpu(c, m); c.lod = want; budget -= m.v.length / 9; } else more = true; }
+      if (want !== c.lod) { if (!G.warm || performance.now() - tMerge < 10) { const m = G.w.merge(c, want); chunkGpu(c, m); c.lod = want; } else more = true; }
     }
     // sun shadow map around the view target (fades out when zoomed far out)
     const sstr = Math.max(0, Math.min(1, (2600 - d) / 1500)); let LMx = G.LM || new Float32Array(16);
@@ -1830,6 +1836,7 @@ Promise.resolve(window.__MD).then(d => {
     gl.bindVertexArray(null);
     for (const c of G.w.chunks) if (c.vis && c.vao) { gl.bindVertexArray(c.vao); gl.drawElements(gl.TRIANGLES, c.n, gl.UNSIGNED_INT, 0); }
     window.__upd3 && window.__upd3(); let res = 0; for (const c of G.w.chunks) if (c.vao) res++; if (res > 40) for (const c of G.w.chunks) if (!c.vis && c.vao) chunkFree(c);
+    if (!more) G.warm = true;
     if (more) redraw();
     gl.useProgram(G.pp); gl.uniformMatrix4fv(gl.getUniformLocation(G.pp, 'M'), false, M);
     for (const mm of [G.models.land]) if (mm.n) { gl.bindVertexArray(mm.vao); if (mm.idx) gl.drawElements(gl.TRIANGLES, mm.n, gl.UNSIGNED_INT, 0); else gl.drawArrays(gl.TRIANGLES, 0, mm.n); }
