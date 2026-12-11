@@ -219,8 +219,8 @@ a.btn { text-decoration: none; display: inline-block; }
 #measSvg polygon { fill: rgba(255,255,255,.22); stroke: #15141a; stroke-width: 5; }
 #measSvg polygon.in { fill: none; stroke: #ffd600; stroke-width: 3; }
 .tp-note { margin: 0; color: var(--muted); font-size: .76rem; line-height: 1.4; }
-#plan .dim { opacity: .28; }
-#plan text { font: 700 15px var(--body); paint-order: stroke; stroke: #15141a; stroke-width: 4px; fill: #fff; text-anchor: middle; }
+#plan .dim, #plan3 .dim { opacity: .28; }
+#plan text, #plan3 text { font: 700 15px var(--body); paint-order: stroke; stroke: #15141a; stroke-width: 4px; fill: #fff; text-anchor: middle; }
 #status { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: .95rem; pointer-events: none; }
 #card .close { display: none; }
 
@@ -413,6 +413,7 @@ function applyLayers() {
   document.body.classList.toggle('turns-open', box.campaign.checked);
   if (box.campaign.checked && !planOn && TP) showTurn(curTurn);
   planOn = box.campaign.checked;
+  window.__plan3 && window.__plan3();
   renderCard();
 }
 function markPreset() {
@@ -810,8 +811,8 @@ function buildArmies() {
 
 const COLS = { W: '#ba68f6', E: '#388cff', X: '#e04848' };
 const planSvg = () => document.getElementById('plan');
-function markSVG(m, cls, k) {
-  const c = COLS[m.own], R_ = (D ? D.R : 24.3) * Math.min(k, 1.6);
+function markSVG(m, cls, k, Rpx) {
+  const c = COLS[m.own], R_ = Rpx != null ? Rpx : (D ? D.R : 24.3) * Math.min(k, 1.6);
   if (m.pts) {
     const p = m.pts, d = 'M' + p.map(q => q.join(',')).join('L');
     const w = (m.type === 'attack' ? 6.5 : 3.6) * k, dash = m.sea ? 'stroke-dasharray="${2 * k} ${9 * k}" stroke-linecap="round"' : 'stroke-linecap="round"';
@@ -845,6 +846,7 @@ function drawPlan() {
     for (const m of st.marks) { const s_ = markSVG(m, cls, k); if (m.pts) arrows += s_; else dots += s_; }
   });
   planSvg().innerHTML = arrows + dots;
+  window.__plan3 && window.__plan3();
 }
 function bboxOf(marks) {
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
@@ -853,6 +855,7 @@ function bboxOf(marks) {
 }
 function zoomTo(b) {
   if (!b) return;
+  if (view.classList.contains('is3d') && window.__cam3) { window.__cam3(b); return; }
   const r = view.getBoundingClientRect(), tp = document.getElementById('turns').getBoundingClientRect();
   const narrow = r.width <= 640;
   // usable area excludes the panel
@@ -1780,6 +1783,20 @@ Promise.resolve(window.__MD).then(d => {
   const NS3 = 'http://www.w3.org/2000/svg', hs = document.createElementNS(NS3, 'svg'); hs.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:hidden'; const hp1 = document.createElementNS(NS3, 'polygon'), hp2 = document.createElementNS(NS3, 'polygon');
   hp1.setAttribute('fill', 'none'); hp1.setAttribute('stroke', '#fff'); hp1.setAttribute('stroke-width', '5'); hp1.setAttribute('stroke-linejoin', 'round'); hp2.setAttribute('fill', 'rgba(111,36,92,.12)'); hp2.setAttribute('stroke', '#6f245c'); hp2.setAttribute('stroke-width', '2.5'); hp2.setAttribute('stroke-linejoin', 'round'); hs.append(hp1, hp2);
   window.__upd3 = () => { if (!hs.parentNode && box) box.appendChild(hs); const h = typeof cur !== 'undefined' ? cur : null; if (!h || !G || !G.M || !W || !H || !view.classList.contains('is3d')) { hs.style.display = 'none'; return; } const M = G.M, pts = []; for (let i = 0; i < 6; i++) { const a = Math.PI / 180 * (60 * i + 30), x = h[1] + D.R * Math.cos(a), z = h[2] + D.R * Math.sin(a), w = M[3] * x + M[7] * 9 + M[11] * z + M[15]; if (w <= 0) { hs.style.display = 'none'; return; } pts.push(((M[0] * x + M[4] * 9 + M[8] * z + M[12]) / w * 0.5 + 0.5) * W + ',' + (0.5 - (M[1] * x + M[5] * 9 + M[9] * z + M[13]) / w * 0.5) * H); } hs.style.display = ''; hp1.setAttribute('points', pts.join(' ')); hp2.setAttribute('points', pts.join(' ')); };
+  const ps = document.createElementNS(NS3, 'svg'); ps.id = 'plan3'; ps.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:hidden';
+  window.__plan3 = () => { if (!box) return; if (!ps.parentNode) box.appendChild(ps);
+    if (!G || !G.M || !W || !H || !view.classList.contains('is3d') || typeof planOn === 'undefined' || !planOn || !TP || !TP[curTurn]) { ps.style.display = 'none'; return; }
+    const M = G.M, tf = Math.tan(FOV / 2), Yf = G.w.Yf, Wf = G.w.Wf, Rh = D ? D.R : 24.3;
+    const pr = (x, z) => { const y = Math.max(Yf(x, z), Wf ? Wf(x, z) : -1e9) + 2, w = M[3] * x + M[7] * y + M[11] * z + M[15]; if (w <= 0) return null; return [((M[0] * x + M[4] * y + M[8] * z + M[12]) / w * 0.5 + 0.5) * W, (0.5 - (M[1] * x + M[5] * y + M[9] * z + M[13]) / w * 0.5) * H, H / (2 * tf * w)]; };
+    let arrows = '', dots = '';
+    stepsOf(TP[curTurn]).forEach(([, st], i) => { const cls = curStep === null || curStep === i ? '' : 'dim';
+      for (const m of st.marks) { if (m.pts) { const P = m.pts.map(q => pr(q[0], q[1])); if (P.some(p => !p)) continue; const sc = P.reduce((a, p) => a + p[2], 0) / P.length; arrows += markSVG({ ...m, pts: P.map(p => [p[0], p[1]]) }, cls, Math.max(0.45, Math.min(1.5, sc * Rh / 24))); }
+        else { const p = pr(m.at[0], m.at[1]); if (!p) continue; dots += markSVG({ ...m, at: [p[0], p[1]] }, cls, Math.max(0.45, Math.min(1.5, p[2] * Rh / 24)), Rh * p[2]); } } });
+    ps.style.display = ''; ps.innerHTML = arrows + dots; };
+  window.__cam3 = b => { if (!G || !G.w || !b) return; const tf = Math.tan(FOV / 2), asp = W / H, base = dist() * cam.zoom, pad = Rh0() * 3, ex = Math.max(b[2] - b[0], 60) + pad, ez = Math.max(b[3] - b[1], 60) + pad, need = Math.max(ex / (2 * tf * asp), ez / (2 * tf) * 1.25);
+    const tp = document.getElementById('turns').getBoundingClientRect(), vr = view.getBoundingClientRect(), pw = W > 640 && !document.getElementById('turns').hidden ? Math.max(0, tp.right - vr.left) : 0, nz = Math.max(0.5, Math.min(48, base / need)), dn = base / nz, shift = pw / W * 0.5 * 2 * tf * asp * dn;
+    cam.tx = (b[0] + b[2]) / 2 - Math.cos(cam.yaw) * shift; cam.tz = (b[1] + b[3]) / 2 + Math.sin(cam.yaw) * shift; cam.zoom = nz; redraw(); };
+  const Rh0 = () => (D ? D.R : 24.3);
   const DEF3 = 'Drag to pan · right-drag to rotate and tilt · scroll or pinch to zoom · double-click to reset';
   window.__hint3 = () => { const el = box && box.querySelector('.hint'); if (!el) return; const show = typeof cur !== 'undefined' && (cur || measureOn) && view.classList.contains('is3d'); if (show) { el.classList.add('info'); el.innerHTML = card.innerHTML.replace(/class="hint"/g, 'class="hn"'); } else { el.classList.remove('info'); el.textContent = DEF3; } };
   { const rc0 = renderCard; renderCard = function () { rc0.apply(this, arguments); window.__upd3(); window.__hint3(); }; const mc0 = measureCard; measureCard = function () { mc0.apply(this, arguments); window.__hint3(); }; }
@@ -1854,7 +1871,7 @@ Promise.resolve(window.__MD).then(d => {
     envU(G.pp); envU(G.tp); gl.useProgram(G.tp);
     gl.bindVertexArray(null);
     for (const c of G.w.chunks) if (c.vis && c.vao) { gl.bindVertexArray(c.vao); gl.drawElements(gl.TRIANGLES, c.n, gl.UNSIGNED_INT, 0); }
-    window.__upd3 && window.__upd3(); let res = 0; for (const c of G.w.chunks) if (c.vao) res++; if (res > 40) for (const c of G.w.chunks) if (!c.vis && c.vao) chunkFree(c);
+    window.__upd3 && window.__upd3(); window.__plan3 && window.__plan3(); let res = 0; for (const c of G.w.chunks) if (c.vao) res++; if (res > 40) for (const c of G.w.chunks) if (!c.vis && c.vao) chunkFree(c);
     if (!more) G.warm = true;
     if (more) redraw();
     gl.useProgram(G.pp); gl.uniformMatrix4fv(gl.getUniformLocation(G.pp, 'M'), false, M);
