@@ -1467,6 +1467,7 @@ Promise.resolve(window.__MD).then(d => {
         const g0 = gyf(x, z); let R = 0.38;
         if (kd === 'foot') { for (let r = 0; r < 2; r++) for (let c = 0; c < 5; c++) { const p = at((c - 2) * 0.075, (r - 0.5) * 0.11); person(t, tc, p[0], p[1], yaw, s * 0.95, sd + r * 5 + c, gyf); } }
         else if (kd === 'horse') { R = 0.4; [[-1, -1], [0, -1], [1, -1], [-0.5, 1], [0.5, 1]].forEach(([c, r], i) => { const p = at(r * 0.09, c * 0.115); person(t, tc, p[0], p[1], yaw, s, sd + i, gyf); }); }
+        else if (kd === 'siege' && /Ram/.test(t)) { R = 0.4; const p = at(0, 0); siege(p[0], p[1], yaw, s * 2.3, gyf, true); }
         else if (kd === 'siege') { R = 0.4; for (const sg of [-1, 1]) { const p = at(0, sg * 0.2); siege(p[0], p[1], yaw, s * 1.7, gyf, /Ram/.test(t)); } }
         else if (kd === 'ship') { R = 0.4; ship(x, z, yaw, s, tc, sd); }
         else { R = 0.28; person(/Attila/.test(t) ? 'Attila' : 'Great General', tc, x, z, yaw, s, sd, gyf); }
